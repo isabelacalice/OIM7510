@@ -413,6 +413,69 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask):
+    ask("""
+        SELECT t.county, count(*) AS towns, c.towns AS official_towns
+        FROM towns AS t
+        JOIN counties AS c ON c.name = t.county
+        GROUP BY t.county, c.towns
+        ORDER BY towns DESC
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Every row's `towns` count matches `official_towns`, so all 14 counties agree with the `towns` column of `counties`.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("""
+        SELECT sum(towns) AS total_towns
+        FROM (
+            SELECT county, count(*) AS towns
+            FROM towns
+            GROUP BY county
+        )
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The sum is 351, matching `count(*)` on `towns` directly, because `GROUP BY county` sorts every row of `towns` into exactly one county's group, so adding up the groups' counts counts every row of `towns` exactly once.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("""
+        SELECT county,
+               sum(population) AS total_population,
+               round(100.0 * sum(CASE WHEN average_single_family_bill_dollars > 10000 THEN population ELSE 0 END)
+                     / sum(population), 1) AS share_percent
+        FROM towns
+        GROUP BY county
+        ORDER BY county
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    `CASE WHEN` adds a town's population to the share's numerator only when its bill is over $10,000, and 0 otherwise, so the share is the percent of each county's people living in such a town. The `total_population` column adds up to 7,136,171, the same total as `sum(population)` on all of `towns`.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
