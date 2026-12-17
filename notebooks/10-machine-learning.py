@@ -486,6 +486,26 @@ def _(mo):
     return
 
 
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["days_since_last"])
+    return
+
+
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["log_orders"])
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    `log_orders` alone gives a validation accuracy of 0.685, higher than `days_since_last` alone at 0.634, so `log_orders` tells the model more on its own about whether a customer comes back.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -670,6 +690,44 @@ def _(mo):
     return
 
 
+@app.cell
+def _():
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    return (HistGradientBoostingClassifier,)
+
+
+@app.cell
+def _(HistGradientBoostingClassifier, more_features, validation_accuracy):
+    validation_accuracy(HistGradientBoostingClassifier(random_state=0), more_features)
+    return
+
+
+@app.cell
+def _(HistGradientBoostingClassifier, accuracy_score, more_features, training_features):
+    _hgb_model = HistGradientBoostingClassifier(random_state=0).fit(
+        training_features.select(more_features), training_features["bought_again"]
+    )
+    round(
+        float(
+            accuracy_score(
+                training_features["bought_again"],
+                _hgb_model.predict(training_features.select(more_features)),
+            )
+        ),
+        3,
+    )
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    `HistGradientBoostingClassifier` gets a validation accuracy of about 0.659, close to the random forest and still below the logistic regression's 0.70, and its training accuracy of about 0.831 is well above its validation accuracy, so it is overfitting, the same pattern as the forest. The logistic regression on `first_features` is still the model to give the marketing team: it reaches validation accuracy 0.70 with only two features, more than any of the other models here, and does not overfit.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -815,6 +873,14 @@ def _(mo):
     2. In a markdown cell, name the baseline you would compare it with, and explain how you would test it before showing a prediction to a user.
 
     **Going further.** Add the model to your product: go through sections 4 to 7 on your own table, and show each prediction with its result on the test rows.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    My final project is the Babson Bean Café Finder. No row in its data has an answer known in advance for a prediction like "will this customer buy again": the simulated `orders` table has no repeat customers to learn from, since each order has no `member_id`. So this kind of model needs data my product does not have, and I am not adding one to it.
     """)
     return
 
